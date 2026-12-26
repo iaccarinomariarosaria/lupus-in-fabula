@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="it"><head><meta name="MSRAI_Label_c3feb43e-95d4-42a1-ae97-85d136991a95_AI_Disclosure" content="Made with AI"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lupus in Fabula • Edizione illustrata</title>
+<style>
+:root{--bg:#131726;--panel:#1c2238;--ink:#f4efe6;--muted:#b8b2a6;--gold:#d4af7a;--red:#9e3b42;--sage:#4a6b65}*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 15% 10%,#34304755,transparent 40%),var(--bg);color:var(--ink);font-family:system-ui,sans-serif}body.day{--bg:#efe8da;--panel:#e3d9c5;--ink:#1f2433;--muted:#59564f;--gold:#91404a;background:var(--bg)}main{max-width:520px;margin:auto;padding:22px 16px 70px}header{text-align:center;margin-bottom:20px}h1,h2,.cardtitle{font-family:Georgia,serif}h1{color:var(--gold);font-size:2.2rem;margin:8px 0 3px}header p{color:var(--muted);margin:0 0 8px;font-style:italic}.moon{font-size:3rem;color:var(--gold)}.pill{display:inline-block;border:1px solid var(--gold);border-radius:30px;padding:5px 12px;font-size:.8rem;color:var(--gold)}section.panel{background:var(--panel);border:1px solid #d4af7a66;border-radius:20px;padding:20px;margin:14px 0;box-shadow:0 16px 32px #0002}h2{font-size:1.25rem;color:var(--gold);margin:0 0 15px}label{display:block;font-size:.88rem;color:var(--muted);margin:12px 0 5px}input{width:100%;padding:13px;border:1px solid #d4af7a77;border-radius:12px;background:#ffffff16;color:var(--ink);font-size:1rem}input:focus,button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}button{border:0;border-radius:12px;padding:12px 14px;background:var(--gold);color:#181c2b;font-weight:700;cursor:pointer;font-size:.95rem}button.secondary{background:transparent;border:1px solid var(--gold);color:var(--gold)}button.danger{background:var(--red);color:white}button.sage{background:var(--sage);color:white}button:disabled{opacity:.45;cursor:not-allowed}.full{width:100%;margin-top:10px}.hidden{display:none!important}.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #d4af7a33}.row:last-child{border-bottom:0}.row small{display:block;color:var(--muted)}.row .actions{display:flex;align-items:center;gap:7px}.tiny{padding:7px 10px;min-width:35px}.code{text-align:center;font-family:Georgia,serif;color:var(--gold);font-size:2.5rem;letter-spacing:.16em;margin:10px 0}.muted{color:var(--muted);font-size:.86rem}.notice{border:1px solid #d4af7a66;border-radius:12px;padding:12px;margin:12px 0;line-height:1.45}.card{width:min(260px,100%);min-height:365px;margin:16px auto;background:#f4efe6;color:#1e2230;border:3px double #b9915d;border-radius:18px;padding:17px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:space-around;box-shadow:0 16px 35px #0005}.card.cover{background:linear-gradient(150deg,#202841,#111525);color:#d4af7a;border-color:#d4af7a}.card .art{font-size:5rem}.cardtitle{font-size:1.65rem;font-weight:bold}.card p{font-size:.88rem;line-height:1.45}.badge{font-size:.76rem;padding:5px 9px;border-radius:20px;background:#4a6b6533;color:var(--ink);border:1px solid #d4af7a66}.controls{display:flex;align-items:center;gap:8px}.controls input{max-width:70px;text-align:center;padding:8px}.error{color:#ffb0a8}.success{color:#a9e1c6}#message{min-height:1.5em;text-align:center;margin:12px 0}footer{text-align:right;color:var(--muted);font-family:Georgia,serif;font-style:italic;font-size:.8rem}
+</style></head><body><main><header><div class="moon">☾ ✦</div><h1>Lupus in Fabula</h1><p>Edizione illustrata • Il villaggio si sveglia</p><span class="pill" id="connection">Connessione in corso…</span></header>
+<div id="message" role="status" aria-live="polite"></div>
+<section id="home" class="panel"><h2>Entra nel villaggio</h2><label for="name">Il tuo nome</label><input id="name" maxlength="18" placeholder="Es. Mery, Luca, Sofia" autocomplete="nickname"><label for="codeInput">Codice stanza (per unirti)</label><input id="codeInput" maxlength="5" placeholder="Es. LUP23" autocapitalize="characters"><button id="join" class="full">Unisciti alla partita</button><button id="create" class="full secondary">Crea nuova partita (Host giocatore)</button><p class="muted">Ogni giocatore deve aprire il sito sul proprio telefono.</p></section>
+<section id="lobby" class="panel hidden"><h2>La stanza del villaggio</h2><div class="muted" style="text-align:center">Condividi questo codice</div><div class="code" id="roomCode"></div><h2>Giocatori (<span id="count">0</span>)</h2><div id="lobbyPlayers"></div><div id="hostLobby" class="hidden"><h2 style="margin-top:20px">Configura le carte</h2><p class="muted">Il totale delle carte deve corrispondere esattamente al numero dei giocatori, Host incluso.</p><button id="balance" class="secondary full">Bilancia automaticamente sui presenti</button><div id="roleControls"></div><p id="roleTotal" class="notice"></p><button id="start" class="full">Distribuisci le carte e avvia</button></div><button class="full secondary" id="leaveLobby">Esci dalla stanza</button></section>
+<section id="game" class="hidden"><div style="text-align:center"><span class="pill" id="phase">🌙 Notte</span></div><section class="panel"><h2>La tua carta segreta</h2><p class="muted" id="myStatus">In vita</p><button id="flip" class="secondary full">Mostra / nascondi la carta</button><div class="card cover" id="secretCard"><div class="art">✦</div><div class="cardtitle">Carta segreta</div><p>Tocca il pulsante per rivelarla. Non mostrarla a nessuno.</p></div></section><section class="panel"><h2>Abitanti del villaggio</h2><div id="gamePlayers"></div></section><section class="panel"><h2>Le tue azioni</h2><div id="actionPanel"><p class="muted">Le azioni appariranno quando inizierà la fase di gioco.</p></div></section><section class="panel hidden" id="hostGame"><h2>👑 Pannello Host</h2><p class="muted">Sei anche un giocatore e hai una carta. Puoi comunque gestire la partita.</p><button id="resolveNight" class="full sage">Risolvi la notte</button><button id="resolveDay" class="full sage">Concludi le votazioni</button><button id="phaseButton" class="full secondary">Passa al giorno</button><div id="hostActions"></div><button id="end" class="full danger">Termina e rivela tutti</button></section></section>
+<section id="finished" class="panel hidden"><h2>Fine della partita</h2><div id="results"></div><button id="leaveEnd" class="full">Torna all'inizio</button></section><footer>by mery</footer></main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+'use strict';
+const FIREBASE_CONFIG={apiKey:'AIzaSyBHZiuaoVbnqkxq-7Jcsh1NuKHJ1gNH4RM',authDomain:'lupus-in-fabula-5603b.firebaseapp.com',databaseURL:'https://lupus-in-fabula-5603b-default-rtdb.europe-west1.firebasedatabase.app',projectId:'lupus-in-fabula-5603b',storageBucket:'lupus-in-fabula-5603b.firebasestorage.app',messagingSenderId:'196047559545',appId:'1:196047559545:web:bd0bdc0ff8f9677d1ceda8'};
+const ROLES={lupo:['Lupo Mannaro','Cattivi','🐺','Di notte scegli con gli altri lupi una vittima.'],contadino:['Contadino','Buoni','🌾','Vota di giorno per smascherare i lupi.'],veggente:['Veggente','Buoni','👁','Ogni notte indaga un giocatore.'],guardia:['Guardia','Buoni','🛡','Proteggi un abitante dal morso notturno.'],medium:['Medium','Buoni','🔮',"Scopri se l'ultima vittima era un lupo."],strega:['Strega','Buoni','🧪','Hai una pozione per salvare e una per uccidere.'],cacciatore:['Cacciatore','Buoni','🏹','Se muori puoi trascinare con te un bersaglio.'],cupido:['Cupido','Neutrali','💘','Unisci due innamorati la prima notte.'],indemoniato:['Indemoniato','Cattivi','🔥','Vinci con i lupi senza conoscerli.'],bambina:['Bambina','Buoni','🌙','Puoi sbirciare di notte rischiando di farti scoprire.'],mitomane:['Mitomane','Neutrali','🎭','Imiti il ruolo di un giocatore alla seconda notte.']};
+const $=id=>document.getElementById(id);const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let uid=null,room=null,meta=null,players={},myRole=null,allRoles={},isHost=false,shown=false,listenerRefs=[],busy=false,seenAnnouncement=null,roleCounts={},authReady=false;
+function notice(t,error=false){$('message').textContent=t;$('message').className=error?'error':'success'}
+function view(id){for(const v of ['home','lobby','game','finished'])$(v).classList.toggle('hidden',v!==id)}
+function ref(p=''){return firebase.database().ref('rooms/'+room+(p?'/'+p:''))}
+function watch(path,cb){const r=ref(path);r.on('value',cb,e=>notice('Errore permessi database: '+e.message,true));listenerRefs.push(r)}
+function unwatch(){listenerRefs.forEach(r=>r.off());listenerRefs=[]}
+function code5(){const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';return Array.from({length:5},()=>chars[Math.floor(Math.random()*chars.length)]).join('')}
+function balance(n){const c=Object.fromEntries(Object.keys(ROLES).map(k=>[k,0]));if(n<1)return c;c.lupo=Math.max(1,Math.floor(n/4));if(n>=4)c.veggente=1;if(n>=6)c.guardia=1;if(n>=8)c.medium=1;if(n>=9)c.strega=1;if(n>=10)c.cacciatore=1;if(n>=12)c.indemoniato=1;if(n>=13)c.cupido=1;if(n>=14)c.bambina=1;if(n>=15)c.mitomane=1;let used=Object.values(c).reduce((a,b)=>a+b,0);while(used>n){for(const k of ['mitomane','bambina','cupido','indemoniato','cacciatore','strega','medium','guardia','veggente'])if(c[k]){c[k]--;used--;break}}c.contadino=n-used;return c}
+async function ensureAuth(){if(!authReady)throw Error('Attendi la connessione a Firebase.');}
+function getName(){const name=$('name').value.trim();if(!name)throw Error('Inserisci il tuo nome.');return name.slice(0,18)}
+async function create(){await ensureAuth();const name=getName();for(let tries=0;tries<8;tries++){const c=code5(),r=firebase.database().ref('rooms/'+c);const result=await r.child('meta').transaction(old=>old===null?{hostId:uid,status:'lobby',phase:'night',announcement:null}:undefined,undefined,false);if(!result.committed)continue;room=c;await r.child('players/'+uid).set({name,alive:true});localStorage.setItem('lupusRoom',room);localStorage.setItem('lupusName',name);connectRoom();return}throw Error('Impossibile creare un codice stanza, riprova.')}
+async function join(){await ensureAuth();const name=getName(),c=$('codeInput').value.trim().toUpperCase();if(!/^[A-HJ-NP-Z2-9]{5}$/.test(c))throw Error('Inserisci un codice valido di 5 caratteri.');const snap=await firebase.database().ref('rooms/'+c+'/meta').once('value');if(!snap.exists())throw Error('Questa stanza non esiste. Controlla il codice.');if(snap.val().status!=='lobby')throw Error('La partita è già iniziata.');room=c;await ref('players/'+uid).set({name,alive:true});localStorage.setItem('lupusRoom',room);localStorage.setItem('lupusName',name);connectRoom()}
+function connectRoom(){unwatch();seenAnnouncement=null;myRole=null;allRoles={};shown=false;watch('meta',s=>{meta=s.val();if(!meta){notice('Stanza non disponibile.',true);leave();return}isHost=meta.hostId===uid;if((isHost||meta.status==='ended')&&!listenerRefs.some(r=>r.key==='roles'))watch('roles',s=>{allRoles=s.val()||{};render()});render()});watch('players',s=>{players=s.val()||{};render()});watch('roles/'+uid,s=>{myRole=s.val();render()});}
+function render(){if(!meta)return;const list=Object.entries(players);document.body.classList.toggle('day',meta.status==='playing'&&meta.phase==='day');if(meta.status==='lobby'){view('lobby');$('roomCode').textContent=room;$('count').textContent=list.length;$('lobbyPlayers').innerHTML=list.map(([id,p])=>'<div class="row"><span>'+esc(p.name)+(id===meta.hostId?' 👑':'')+'</span><span class="badge">Pronto</span></div>').join('');$('hostLobby').classList.toggle('hidden',!isHost);if(isHost){if(!Object.keys(roleCounts).length)roleCounts=balance(list.length);renderControls()}}else if(meta.status==='playing'){view('game');$('phase').textContent=meta.phase==='day'?'☀️ Giorno':'🌙 Notte';$('myStatus').textContent=players[uid]?.alive?'In vita':'Eliminato';const r=ROLES[myRole]||null;$('secretCard').className='card'+(!shown?' cover':'');$('secretCard').innerHTML=shown&&r?'<span class="badge">'+esc(r[1])+'</span><div class="art">'+r[2]+'</div><div class="cardtitle">'+esc(r[0])+'</div><p>'+esc(r[3])+'</p>':'<div class="art">✦</div><div class="cardtitle">Carta segreta</div><p>'+(r?'Non mostrarla a nessuno.':'Attendi la distribuzione…')+'</p>';$('gamePlayers').innerHTML=list.map(([id,p])=>'<div class="row"><span>'+esc(p.name)+(id===meta.hostId?' 👑':'')+'<small>'+(p.alive?'In vita':'Eliminato')+'</small></span><span class="badge">'+(p.alive?'Vivo':'Morto')+'</span></div>').join('');$('hostGame').classList.toggle('hidden',!isHost);if(isHost){$('phaseButton').textContent=meta.phase==='day'?'Avvia la notte successiva':'La notte è in corso';$('resolveNight').classList.toggle('hidden',meta.phase!=='night');$('resolveDay').classList.toggle('hidden',meta.phase!=='day');$('hostActions').innerHTML=list.map(([id,p])=>'<div class="row"><span>'+esc(p.name)+'<small>'+esc(ROLES[allRoles[id]]?.[0]||'Ruolo non caricato')+'</small></span><button class="tiny '+(p.alive?'danger':'sage')+'" data-player="'+esc(id)+'">'+(p.alive?'Elimina':'Rianima')+'</button></div>').join('');if(meta.announcement&&meta.announcement.id!==seenAnnouncement){seenAnnouncement=meta.announcement.id;notice(meta.announcement.text)}}}else if(meta.status==='ended'){view('finished');$('results').innerHTML=list.map(([id,p])=>'<div class="row"><span>'+esc(p.name)+'</span><span>'+esc(ROLES[allRoles[id]]?.[0]||(id===uid?ROLES[myRole]?.[0]:'Ruolo nascosto')||'')+'</span></div>').join('')}}
+function renderControls(){const n=Object.keys(players).length,total=Object.values(roleCounts).reduce((a,b)=>a+b,0);$('roleControls').innerHTML=Object.entries(ROLES).map(([k,r])=>'<div class="row"><span>'+r[2]+' '+esc(r[0])+'<small>'+r[1]+'</small></span><div class="actions"><button class="secondary tiny" data-role="'+k+'" data-delta="-1">−</button><strong>'+roleCounts[k]+'</strong><button class="secondary tiny" data-role="'+k+'" data-delta="1">+</button></div></div>').join('');$('roleTotal').textContent='Carte: '+total+' • Giocatori: '+n+(total===n?' ✓':' • Correggi il totale');$('start').disabled=total!==n||n<4}
+async function start(){if(!isHost||meta.status!=='lobby')return;const ids=Object.keys(players),pool=Object.entries(roleCounts).flatMap(([k,n])=>Array(n).fill(k));if(ids.length<4||pool.length!==ids.length)throw Error('Servono almeno 4 giocatori e una carta per ciascuno.');for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}const updates={};ids.forEach((id,i)=>updates['roles/'+id]=pool[i]);updates['meta/status']='playing';updates['meta/phase']='night';updates['meta/round']=0;updates['meta/lastVictim']=null;await ref().update(updates);shown=false}
+async function toggleAlive(id){if(!isHost||!players[id])return;const alive=!players[id].alive;const updates={['players/'+id+'/alive']:alive};if(!alive)updates['meta/announcement']={id:Date.now(),text:players[id].name+' è stato eliminato. Il suo ruolo sarà rivelato alla fine.'};await ref().update(updates)}
+async function end(){if(!isHost)return;if(!confirm('Terminare la partita e rivelare i ruoli?'))return;await ref('meta/status').set('ended')}
+function leave(){unwatch();room=null;meta=null;players={};myRole=null;allRoles={};roleCounts={};localStorage.removeItem('lupusRoom');document.body.classList.remove('day');view('home')}
+async function run(fn){if(busy)return;busy=true;try{notice('');await fn()}catch(e){console.error(e);notice(e.message||'Operazione non riuscita.',true)}finally{busy=false}}
+$('create').addEventListener('click',()=>run(create));$('join').addEventListener('click',()=>run(join));$('balance').addEventListener('click',()=>{roleCounts=balance(Object.keys(players).length);renderControls()});$('roleControls').addEventListener('click',e=>{const b=e.target.closest('button[data-role]');if(!b)return;const k=b.dataset.role;roleCounts[k]=Math.max(0,Math.min(30,roleCounts[k]+Number(b.dataset.delta)));renderControls()});$('start').addEventListener('click',()=>run(start));$('flip').addEventListener('click',()=>{shown=!shown;render()});$('phaseButton').addEventListener('click',()=>run(async()=>{
+ if(!isHost)return;
+ if(meta.phase==='night'){notice('Prima premi “Risolvi la notte”.',true);return}
+ await ref('meta/round').set((meta.round||0)+1);
+ await ref('meta/phase').set('night');
+ await ref('votes/'+(meta.round||0)).remove();
+ await ref('actions/'+(meta.round||0)).remove();
+ notice('È scesa la notte. I ruoli speciali possono agire.');
+}));$('hostActions').addEventListener('click',e=>{const b=e.target.closest('button[data-player]');if(b)run(()=>toggleAlive(b.dataset.player))});$('end').addEventListener('click',()=>run(end));for(const id of ['leaveLobby','leaveEnd'])$(id).addEventListener('click',leave);
+
+// --- Azioni dei ruoli, votazioni e risoluzione delle fasi ---
+function aliveTargets(exceptSelf=true){
+ return Object.entries(players).filter(([id,p])=>p.alive&&(!exceptSelf||id!==uid));
+}
+function actionPath(){return 'actions/'+(meta?.round||0)+'/'+uid}
+function votePath(){return 'votes/'+(meta?.round||0)+'/'+uid}
+function privateResult(text){notice(text);return ref('results/'+uid).set({round:meta.round||0,text,at:Date.now()})}
+function renderActions(){
+ const box=$('actionPanel'); if(!box||!meta||meta.status!=='playing')return;
+ const role=myRole, night=meta.phase==='night', alive=!!players[uid]?.alive;
+ const targets=aliveTargets(true);
+ const opts=targets.map(([id,p])=>'<option value="'+esc(id)+'">'+esc(p.name)+'</option>').join('');
+ let out='';
+ if(!alive){ 
+   if(role==='cacciatore') out='<p>Sei stato eliminato. Puoi scegliere un giocatore da portare con te.</p><select id="targetChoice">'+opts+'</select><button class="full" id="hunterAct">Usa il tuo ultimo colpo</button>';
+   else out='<p class="muted">Sei stato eliminato: non puoi più compiere azioni o votare.</p>';
+ } else if(night){
+   if(['lupo','veggente','guardia','strega','cupido','medium','mitomane'].includes(role)){
+     if(role==='lupo') out='<p>🐺 Scegli la vittima insieme agli altri lupi.</p><select id="targetChoice">'+opts+'</select><button class="full" id="submitAction">Conferma il bersaglio</button>';
+     if(role==='veggente') out='<p>👁 Scegli una persona per scoprire il suo ruolo.</p><select id="targetChoice">'+opts+'</select><button class="full" id="submitAction">Indaga</button>';
+     if(role==='guardia') out='<p>🛡 Scegli chi proteggere questa notte.</p><select id="targetChoice">'+opts+'</select><button class="full" id="submitAction">Proteggi</button>';
+     if(role==='strega') out='<p>🧪 Puoi usare una pozione per salvare la vittima dei lupi oppure una per eliminare un giocatore. Ogni pozione si usa una sola volta.</p><select id="witchChoice"><option value="save">Salva la vittima dei lupi</option><option value="kill">Usa la pozione velenosa</option></select><select id="targetChoice">'+opts+'</select><button class="full" id="submitAction">Usa la pozione</button>';
+     if(role==='cupido'&&(meta.round||0)===0) out='<p>💘 Scegli i due innamorati.</p><select id="targetA">'+opts+'</select><select id="targetB">'+opts+'</select><button class="full" id="submitAction">Unisci i due giocatori</button>';
+     if(role==='medium') out='<p>🔮 Puoi conoscere il ruolo dell’ultima vittima della notte precedente.</p><button class="full" id="mediumAct">Interroga gli spiriti</button>';
+     if(role==='mitomane'&&(meta.round||0)>=1) out='<p>🎭 Scegli il giocatore di cui vuoi imitare il ruolo.</p><select id="targetChoice">'+opts+'</select><button class="full" id="submitAction">Imita il ruolo</button>';
+   } else if(role==='bambina') out='<p>🌙 Puoi osservare la lista degli abitanti, ma non ricevi informazioni automatiche sui lupi.</p>';
+   else out='<p class="muted">Di notte non hai un’azione speciale. Attendi il mattino.</p>';
+ } else {
+   out='<p>☀️ È giorno: vota chi sospetti essere un lupo.</p><select id="targetChoice">'+opts+'</select><button class="full" id="voteAct">Conferma il voto</button>';
+ }
+ box.innerHTML=out||'<p class="muted">Non ci sono bersagli disponibili.</p>';
+ if(!alive&&role!=='cacciatore')return;
+ const submit=$('submitAction');
+ if(submit)submit.onclick=()=>run(async()=>{
+   if(role==='cupido'){
+     const a=$('targetA').value,b=$('targetB').value;if(!a||!b||a===b)throw Error('Scegli due persone diverse.');
+     await ref('lovers').set({[a]:true,[b]:true});await ref(actionPath()).set({type:'cupido',a,b});
+   }else{
+     const target=$('targetChoice')?.value||'';
+     if(role!=='medium'&&!target)throw Error('Scegli un giocatore.');
+     const data={type:role,target};
+     if(role==='strega'){
+       data.choice=$('witchChoice').value;
+       const flag='witch_'+data.choice;
+       const used=await ref('used/'+uid+'/'+flag).once('value');
+       if(used.val())throw Error('Hai già usato questa pozione.');
+       await ref('used/'+uid+'/'+flag).set(true);
+     }
+     await ref(actionPath()).set(data);
+     if(role==='veggente'){
+       const s=await ref('roles/'+target).once('value');await privateResult('Il ruolo di '+(players[target]?.name||'questo giocatore')+' è: '+(ROLES[s.val()]?.[0]||'sconosciuto')+'.');
+     }
+     if(role==='mitomane'){
+       const s=await ref('roles/'+target).once('value');const copied=s.val();
+       await ref('roles/'+uid).set(copied);myRole=copied;await privateResult('Hai imitato: '+(ROLES[copied]?.[0]||'ruolo sconosciuto')+'. Da ora giochi con questo ruolo.');
+     }
+   }
+   notice('Azione registrata. Rimane segreta agli altri giocatori.');
+ });
+ const vote=$('voteAct');if(vote)vote.onclick=()=>run(async()=>{
+   const target=$('targetChoice').value;if(!target)throw Error('Scegli un giocatore.');
+   await ref(votePath()).set({target,at:Date.now()});notice('Voto registrato. Non è visibile agli altri giocatori.');
+ });
+ const med=$('mediumAct');if(med)med.onclick=()=>run(async()=>{
+   const victim=meta.lastVictim;if(!victim){await privateResult('Non ci sono ancora vittime da interrogare.');notice('Controlla la tua carta per leggere il responso.');return}
+   const s=await ref('roles/'+victim).once('value');await privateResult('L’ultima vittima era: '+(ROLES[s.val()]?.[0]||'ruolo sconosciuto')+'.');notice('Responso inviato alla tua area privata.');
+ });
+ const hunter=$('hunterAct');if(hunter)hunter.onclick=()=>run(async()=>{
+   const target=$('targetChoice').value;if(!target)throw Error('Scegli un bersaglio.');
+   await ref('players/'+target+'/alive').set(false);await ref('meta/announcement').set({id:Date.now(),text:'Il cacciatore ha portato con sé '+players[target].name+'.'});
+   await ref('players/'+uid+'/hunterUsed').set(true);notice('Il tuo ultimo colpo è stato usato.');
+ });
+}
+const previousRender=render;
+render=function(){previousRender();renderActions();};
+$('resolveNight').addEventListener('click',()=>run(async()=>{
+ if(!isHost||meta.phase!=='night')return;
+ const round=meta.round||0;
+ const [as,ls]=await Promise.all([ref('actions/'+round).once('value'),ref('lovers').once('value')]);
+ const acts=as.val()||{}, lovers=ls.val()||{};
+ const wolfVotes=Object.values(acts).filter(a=>a.type==='lupo'&&a.target).map(a=>a.target);
+ const tally={};wolfVotes.forEach(id=>tally[id]=(tally[id]||0)+1);
+ let victim=Object.keys(tally).sort((a,b)=>tally[b]-tally[a])[0]||null;
+ const guard=Object.values(acts).find(a=>a.type==='guardia');
+ const witch=Object.values(acts).find(a=>a.type==='strega');
+ const dead=[];
+ if(victim&&guard?.target===victim)victim=null;
+ if(witch?.choice==='save'&&victim)victim=null;
+ if(victim&&players[victim]?.alive)dead.push(victim);
+ if(witch?.choice==='kill'&&witch.target&&players[witch.target]?.alive&&!dead.includes(witch.target))dead.push(witch.target);
+ const updates={};
+ dead.forEach(id=>updates['players/'+id+'/alive']=false);
+ if(victim)updates['meta/lastVictim']=victim;
+ const cup=Object.values(acts).find(a=>a.type==='cupido');
+ if(cup){updates['lovers/'+cup.a]=true;updates['lovers/'+cup.b]=true;}
+ // Se muore un innamorato, muore anche l'altro.
+ dead.slice().forEach(id=>{const partner=Object.keys(lovers).find(x=>x!==id&&lovers[x]);if(partner&&lovers[id]&&players[partner]?.alive)updates['players/'+partner+'/alive']=false;});
+ const names=dead.map(id=>players[id]?.name).filter(Boolean);
+ updates['meta/announcement']={id:Date.now(),text:names.length?'Durante la notte sono stati eliminati: '+names.join(', ')+'.':'Il villaggio si è svegliato: nessuno è stato eliminato.'};
+ await ref().update(updates);
+ const living=Object.entries(players).filter(([id,p])=>p.alive&&!dead.includes(id));
+ const wolves=living.filter(([id])=>['lupo','indemoniato'].includes(allRoles[id]||'')).length;
+ const good=living.length-wolves;
+ if(wolves===0||wolves>=good){await ref('meta/status').set('ended');notice(wolves===0?'I buoni hanno vinto!':'I lupi hanno vinto!');return}
+ await ref('meta/phase').set('day');notice('Notte risolta. È giorno: ora tutti possono votare.');
+}));
+$('resolveDay').addEventListener('click',()=>run(async()=>{
+ if(!isHost||meta.phase!=='day')return;
+ const round=meta.round||0,s=await ref('votes/'+round).once('value'),votes=s.val()||{},tally={};
+ Object.values(votes).forEach(v=>{if(v?.target&&players[v.target]?.alive)tally[v.target]=(tally[v.target]||0)+1});
+ const max=Math.max(0,...Object.values(tally)),winners=Object.keys(tally).filter(id=>tally[id]===max&&max>0);
+ if(winners.length===1){
+   const id=winners[0];await ref('players/'+id+'/alive').set(false);
+   await ref('meta/announcement').set({id:Date.now(),text:players[id].name+' è stato eliminato dal voto del villaggio.'});
+ }else await ref('meta/announcement').set({id:Date.now(),text:'Votazione terminata in parità o senza voti: nessuno viene eliminato.'});
+ const snap=await ref('players').once('value'),now=snap.val()||{};
+ const living=Object.entries(now).filter(([id,p])=>p.alive);
+ const roleSnap=await ref('roles').once('value'),roles=roleSnap.val()||{};
+ const wolves=living.filter(([id])=>['lupo','indemoniato'].includes(roles[id])).length;
+ if(wolves===0||wolves>=living.length-wolves){await ref('meta/status').set('ended');notice(wolves===0?'I buoni hanno vinto!':'I lupi hanno vinto!');return}
+ notice('Votazione conclusa. L’host può avviare la notte successiva.');
+}));
+
+try{firebase.initializeApp(FIREBASE_CONFIG);firebase.auth().onAuthStateChanged(async user=>{if(!user){authReady=false;try{await firebase.auth().signInAnonymously()}catch(e){notice('Attiva Autenticazione anonima in Firebase: '+e.message,true)}return}uid=user.uid;authReady=true;$('connection').textContent='● Online • Firebase collegato';const old=localStorage.getItem('lupusRoom');if(old&&!room){const s=await firebase.database().ref('rooms/'+old+'/players/'+uid).once('value').catch(()=>null);if(s?.exists()){room=old;$('name').value=localStorage.getItem('lupusName')||'';connectRoom()}}},e=>notice(e.message,true))}catch(e){notice('Errore Firebase: '+e.message,true)}
+</script></body></html>
