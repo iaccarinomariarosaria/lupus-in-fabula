@@ -12,7 +12,7 @@
 <script>
 'use strict';
 const FIREBASE_CONFIG={apiKey:'AIzaSyBHZiuaoVbnqkxq-7Jcsh1NuKHJ1gNH4RM',authDomain:'lupus-in-fabula-5603b.firebaseapp.com',databaseURL:'https://lupus-in-fabula-5603b-default-rtdb.europe-west1.firebasedatabase.app',projectId:'lupus-in-fabula-5603b',storageBucket:'lupus-in-fabula-5603b.firebasestorage.app',messagingSenderId:'196047559545',appId:'1:196047559545:web:bd0bdc0ff8f9677d1ceda8'};
-const ROLES={lupo:['Lupo Mannaro','Cattivi','🐺','Di notte scegli con gli altri lupi una vittima.'],contadino:['Contadino','Buoni','🌾','Vota di giorno per smascherare i lupi.'],veggente:['Veggente','Buoni','👁','Ogni notte indaga un giocatore.'],guardia:['Guardia','Buoni','🛡','Proteggi un abitante dal morso notturno.'],medium:['Medium','Buoni','🔮',"Scopri se l'ultima vittima era un lupo."],strega:['Strega','Buoni','🧪','Hai una pozione per salvare e una per uccidere.'],cacciatore:['Cacciatore','Buoni','🏹','Se muori puoi trascinare con te un bersaglio.'],cupido:['Cupido','Neutrali','💘','Unisci due innamorati la prima notte.'],indemoniato:['Indemoniato','Cattivi','🔥','Vinci con i lupi senza conoscerli.'],bambina:['Bambina','Buoni','🌙','Puoi sbirciare di notte rischiando di farti scoprire.'],mitomane:['Mitomane','Neutrali','🎭','Imiti il ruolo di un giocatore alla seconda notte.']};
+const ROLES={lupo:['Lupo Mannaro','Cattivi','🐺','Di notte scegli con gli altri lupi una vittima.'],contadino:['Contadino','Buoni','🌾','Vota di giorno per smascherare i lupi.'],veggente:['Veggente','Buoni','👁','Ogni notte indaga un giocatore.'],guardia:['Guardia','Buoni','🛡','Proteggi un abitante dal morso notturno.'],medium:['Medium','Buoni','🔮',"Scopri il ruolo dell'ultima vittima della notte precedente."],strega:['Strega','Buoni','🧪','Hai una pozione per salvare e una per uccidere.'],cacciatore:['Cacciatore','Buoni','🏹','Se muori puoi trascinare con te un bersaglio.'],cupido:['Cupido','Neutrali','💘','Unisci due innamorati la prima notte.'],mitomane:['Mitomane','Neutrali','🎭','Imiti il ruolo di un giocatore dalla seconda notte.']};
 const $=id=>document.getElementById(id);const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let uid=null,room=null,meta=null,players={},myRole=null,allRoles={},isHost=false,shown=false,listenerRefs=[],busy=false,seenAnnouncement=null,roleCounts={},authReady=false,privateResultData=null;
 function notice(t,error=false){$('message').textContent=t;$('message').className=error?'error':'success'}
@@ -21,8 +21,9 @@ function ref(p=''){return firebase.database().ref('rooms/'+room+(p?'/'+p:''))}
 function watch(path,cb){const r=ref(path);r.on('value',cb,e=>notice('Errore permessi database: '+e.message,true));listenerRefs.push(r)}
 function unwatch(){listenerRefs.forEach(r=>r.off());listenerRefs=[]}
 function code5(){const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';return Array.from({length:5},()=>chars[Math.floor(Math.random()*chars.length)]).join('')}
-function balance(n){const c=Object.fromEntries(Object.keys(ROLES).map(k=>[k,0]));if(n<1)return c;c.lupo=Math.max(1,Math.floor(n/4));if(n>=4)c.veggente=1;if(n>=6)c.guardia=1;if(n>=8)c.medium=1;if(n>=9)c.strega=1;if(n>=10)c.cacciatore=1;if(n>=12)c.indemoniato=1;if(n>=13)c.cupido=1;if(n>=14)c.bambina=1;if(n>=15)c.mitomane=1;let used=Object.values(c).reduce((a,b)=>a+b,0);while(used>n){for(const k of ['mitomane','bambina','cupido','indemoniato','cacciatore','strega','medium','guardia','veggente'])if(c[k]){c[k]--;used--;break}}c.contadino=n-used;return c}
+function balance(n){const c=Object.fromEntries(Object.keys(ROLES).map(k=>[k,0]));if(n<1)return c;c.lupo=Math.max(1,Math.floor(n/4));if(n>=4)c.veggente=1;if(n>=6)c.guardia=1;if(n>=8)c.medium=1;if(n>=9)c.strega=1;if(n>=10)c.cacciatore=1;if(n>=12)c.cupido=1;if(n>=14)c.mitomane=1;let used=Object.values(c).reduce((a,b)=>a+b,0);while(used>n){for(const k of ['mitomane','cupido','cacciatore','strega','medium','guardia','veggente'])if(c[k]){c[k]--;used--;break}}c.contadino=n-used;return c}
 async function ensureAuth(){if(!authReady)throw Error('Attendi la connessione a Firebase.');}
+
 function getName(){const name=$('name').value.trim();if(!name)throw Error('Inserisci il tuo nome.');return name.slice(0,18)}
 async function create(){await ensureAuth();const name=getName();for(let tries=0;tries<8;tries++){const c=code5(),r=firebase.database().ref('rooms/'+c);const result=await r.child('meta').transaction(old=>old===null?{hostId:uid,status:'lobby',phase:'night',announcement:null}:undefined,undefined,false);if(!result.committed)continue;room=c;await r.child('players/'+uid).set({name,alive:true});localStorage.setItem('lupusRoom',room);localStorage.setItem('lupusName',name);connectRoom();return}throw Error('Impossibile creare un codice stanza, riprova.')}
 async function join(){await ensureAuth();const name=getName(),c=$('codeInput').value.trim().toUpperCase();if(!/^[A-HJ-NP-Z2-9]{5}$/.test(c))throw Error('Inserisci un codice valido di 5 caratteri.');const snap=await firebase.database().ref('rooms/'+c+'/meta').once('value');if(!snap.exists())throw Error('Questa stanza non esiste. Controlla il codice.');if(snap.val().status!=='lobby')throw Error('La partita è già iniziata.');room=c;await ref('players/'+uid).set({name,alive:true});localStorage.setItem('lupusRoom',room);localStorage.setItem('lupusName',name);connectRoom()}
@@ -37,145 +38,118 @@ async function run(fn){if(busy)return;busy=true;try{notice('');await fn()}catch(
 $('create').addEventListener('click',()=>run(create));$('join').addEventListener('click',()=>run(join));$('balance').addEventListener('click',()=>{roleCounts=balance(Object.keys(players).length);renderControls()});$('roleControls').addEventListener('click',e=>{const b=e.target.closest('button[data-role]');if(!b)return;const k=b.dataset.role;roleCounts[k]=Math.max(0,Math.min(30,roleCounts[k]+Number(b.dataset.delta)));renderControls()});$('start').addEventListener('click',()=>run(start));$('flip').addEventListener('click',()=>{shown=!shown;render()});$('phaseButton').addEventListener('click',()=>run(async()=>{
  if(!isHost)return;
  if(meta.phase==='night'){notice('Prima premi “Risolvi la notte”.',true);return}
+ const [ps,rs]=await Promise.all([ref('players').once('value'),ref('roles').once('value')]);const current=ps.val()||{},rolesNow=rs.val()||{};const pendingHunter=Object.keys(current).some(id=>rolesNow[id]==='cacciatore'&&!current[id]?.alive&&!current[id]?.hunterUsed);if(pendingHunter){notice('Il Cacciatore eliminato deve prima scegliere il bersaglio e l’Host deve premere di nuovo “Concludi le votazioni”.',true);return}
  await ref('meta/round').set((meta.round||0)+1);
  await ref('meta/phase').set('night');
+ await ref('meta/dayResolved').set(false);
  await ref('votes/'+(meta.round||0)).remove();
  await ref('actions/'+(meta.round||0)).remove();
  notice('È scesa la notte. I ruoli speciali possono agire.');
 }));$('hostActions').addEventListener('click',e=>{const b=e.target.closest('button[data-player]');if(b)run(()=>toggleAlive(b.dataset.player))});$('end').addEventListener('click',()=>run(end));for(const id of ['leaveLobby','leaveEnd'])$(id).addEventListener('click',leave);
 
-// --- Azioni dei ruoli, votazioni e risoluzione delle fasi ---
-function aliveTargets(exceptSelf=true){
- return Object.entries(players).filter(([id,p])=>p.alive&&(!exceptSelf||id!==uid));
-}
+// --- Azioni, votazioni e risoluzione sicura tramite Host ---
+function aliveTargets(exceptSelf=true){return Object.entries(players).filter(([id,p])=>p.alive&&(!exceptSelf||id!==uid));}
 function actionPath(){return 'actions/'+(meta?.round||0)+'/'+uid}
 function votePath(){return 'votes/'+(meta?.round||0)+'/'+uid}
 function showPrivateResult(text){$('privateResultPanel').classList.remove('hidden');$('privateResultText').textContent=text;}
 async function privateResult(text){showPrivateResult(text);await ref('results/'+uid).set({round:meta.round||0,text,at:Date.now()});}
 function renderActions(){
- const box=$('actionPanel'); if(!box||!meta||meta.status!=='playing')return;
- const role=myRole, night=meta.phase==='night', alive=!!players[uid]?.alive;
- const targets=aliveTargets(true);
- const opts=targets.map(([id,p])=>'<option value="'+esc(id)+'">'+esc(p.name)+'</option>').join('');
- let out='';
- if(!alive){ 
-   if(role==='cacciatore') out='<p>Sei stato eliminato. Puoi scegliere un giocatore da portare con te.</p><select id="targetChoice">'+opts+'</select><button class="full" id="hunterAct">Usa il tuo ultimo colpo</button>';
-   else out='<p class="muted">Sei stato eliminato: non puoi più compiere azioni o votare.</p>';
- } else if(night){
-   if(['lupo','veggente','guardia','strega','cupido','medium','mitomane'].includes(role)){
-     if(role==='lupo') out='<p>🐺 Scegli la vittima insieme agli altri lupi.</p><select id="targetChoice">'+opts+'</select><button class="full" id="submitAction">Conferma il bersaglio</button>';
-     if(role==='veggente') out='<p>👁 Scegli una persona per scoprire il suo ruolo.</p><select id="targetChoice">'+opts+'</select><button class="full" id="submitAction">Indaga</button>';
-     if(role==='guardia') out='<p>🛡 Scegli chi proteggere questa notte.</p><select id="targetChoice">'+opts+'</select><button class="full" id="submitAction">Proteggi</button>';
-     if(role==='strega') out='<p>🧪 Puoi usare una pozione per salvare la vittima dei lupi oppure una per eliminare un giocatore. Ogni pozione si usa una sola volta.</p><select id="witchChoice"><option value="save">Salva la vittima dei lupi</option><option value="kill">Usa la pozione velenosa</option></select><select id="targetChoice">'+opts+'</select><button class="full" id="submitAction">Usa la pozione</button>';
-     if(role==='cupido'&&(meta.round||0)===0) out='<p>💘 Scegli i due innamorati.</p><select id="targetA">'+opts+'</select><select id="targetB">'+opts+'</select><button class="full" id="submitAction">Unisci i due giocatori</button>';
-     if(role==='medium') out='<p>🔮 Puoi conoscere il ruolo dell’ultima vittima della notte precedente.</p><button class="full" id="mediumAct">Interroga gli spiriti</button>';
-     if(role==='mitomane'&&(meta.round||0)>=1) out='<p>🎭 Scegli il giocatore di cui vuoi imitare il ruolo.</p><select id="targetChoice">'+opts+'</select><button class="full" id="submitAction">Imita il ruolo</button>';
-   } else if(role==='bambina') out='<p>🌙 Puoi osservare la lista degli abitanti, ma non ricevi informazioni automatiche sui lupi.</p>';
-   else out='<p class="muted">Di notte non hai un’azione speciale. Attendi il mattino.</p>';
- } else {
-   out='<p>☀️ È giorno: vota chi sospetti essere un lupo.</p><select id="targetChoice">'+opts+'</select><button class="full" id="voteAct">Conferma il voto</button>';
- }
+ const box=$('actionPanel');if(!box||!meta||meta.status!=='playing')return;
+ const role=myRole,night=meta.phase==='night',alive=!!players[uid]?.alive;
+  if(meta.status!=='playing'||!role){box.innerHTML='<p class="muted">Attendi che la partita sia pronta.</p>';return;}
+ const targets=aliveTargets(true),opts=targets.map(([id,p])=>'<option value="'+esc(id)+'">'+esc(p.name)+'</option>').join('');let out='';
+ if(!alive){if(role==='cacciatore'&&!players[uid]?.hunterUsed&&meta.phase==='day')out='<p>Sei stato eliminato. Puoi scegliere un giocatore da portare con te.</p><select id="targetChoice">'+opts+'</select><button class="full" id="hunterAct">Usa il tuo ultimo colpo</button>';else out='<p class="muted">Sei stato eliminato: non puoi più compiere azioni o votare.</p>';}
+ else if(night){
+  if(role==='lupo')out='<p>🐺 Scegli la vittima insieme agli altri lupi.</p><select id="targetChoice">'+opts+'</select><button class="full" id="submitAction">Conferma il bersaglio</button>'; 
+  if(role==='veggente')out='<p>👁 Scegli una persona da indagare. Il responso sarà visibile solo a te dopo la risoluzione della notte.</p><select id="targetChoice">'+opts+'</select><button class="full" id="submitAction">Indaga</button>';
+  if(role==='guardia')out='<p>🛡 Scegli chi proteggere questa notte.</p><select id="targetChoice">'+opts+'</select><button class="full" id="submitAction">Proteggi</button>';
+  if(role==='strega')out='<p>🧪 Puoi salvare la vittima dei lupi oppure avvelenare un giocatore. Ogni pozione si usa una sola volta.</p><select id="witchChoice"><option value="save">Salva la vittima dei lupi</option><option value="kill">Usa la pozione velenosa</option></select><select id="targetChoice">'+opts+'</select><button class="full" id="submitAction">Usa la pozione</button>';
+  if(role==='cupido'&&(meta.round||0)===0)out='<p>💘 Scegli due innamorati diversi.</p><select id="targetA">'+opts+'</select><select id="targetB">'+opts+'</select><button class="full" id="submitAction">Unisci i due giocatori</button>';
+  if(role==='medium')out='<p>🔮 Dopo la risoluzione della notte riceverai privatamente il ruolo dell’ultima vittima precedente.</p><button class="full" id="mediumAct">Interroga gli spiriti</button>';
+  if(role==='mitomane'&&(meta.round||0)>=1)out='<p>🎭 Scegli il giocatore di cui vuoi imitare il ruolo. La trasformazione sarà applicata dall’Host.</p><select id="targetChoice">'+opts+'</select><button class="full" id="submitAction">Imita il ruolo</button>';
+  if(!out)out='<p class="muted">Di notte non hai un’azione speciale. Attendi il mattino.</p>';
+ }else if(alive)out='<p>☀️ È giorno: vota chi sospetti essere un lupo.</p><select id="targetChoice">'+opts+'</select><button class="full" id="voteAct">Conferma il voto</button>';
  box.innerHTML=out||'<p class="muted">Non ci sono bersagli disponibili.</p>';
- if(!alive&&role!=='cacciatore')return;
- const submit=$('submitAction');
- if(submit)submit.onclick=()=>run(async()=>{
-   if(role==='cupido'){
-     const a=$('targetA').value,b=$('targetB').value;if(!a||!b||a===b)throw Error('Scegli due persone diverse.');
-     await ref('lovers').set({[a]:true,[b]:true});await ref(actionPath()).set({type:'cupido',a,b});
-   }else{
-     const target=$('targetChoice')?.value||'';
-     if(role!=='medium'&&!target)throw Error('Scegli un giocatore.');
-     const data={type:role,target};
-     if(role==='strega'){
-       data.choice=$('witchChoice').value;
-       const flag='witch_'+data.choice;
-       const used=await ref('used/'+uid+'/'+flag).once('value');
-       if(used.val())throw Error('Hai già usato questa pozione.');
-       await ref('used/'+uid+'/'+flag).set(true);
-     }
-     await ref(actionPath()).set(data);
-     if(role==='veggente'){
-       const s=await ref('roles/'+target).once('value');await privateResult('Il ruolo di '+(players[target]?.name||'questo giocatore')+' è: '+(ROLES[s.val()]?.[0]||'sconosciuto')+'.');return;
-     }
-     if(role==='mitomane'){
-       const s=await ref('roles/'+target).once('value');const copied=s.val();
-       await ref('roles/'+uid).set(copied);myRole=copied;await privateResult('Hai imitato: '+(ROLES[copied]?.[0]||'ruolo sconosciuto')+'. Da ora giochi con questo ruolo.');return;
-     }
-   }
-   notice('Azione registrata. Rimane segreta agli altri giocatori.');
+  if(targets.length===0){const controls=box.querySelectorAll('button');controls.forEach(b=>b.disabled=true);}
+ const submit=$('submitAction');if(submit)submit.onclick=()=>run(async()=>{
+  let data;
+  if(role==='cupido'){const a=$('targetA').value,b=$('targetB').value;if(!a||!b||a===b)throw Error('Scegli due persone diverse.');data={type:'cupido',a,b};}
+  else{const target=$('targetChoice')?.value||'';if(!target)throw Error('Scegli un giocatore.');data={type:role,target};if(role==='strega')data.choice=$('witchChoice').value;}
+  await ref(actionPath()).set(data);notice('Azione registrata. L’Host la applicherà al momento della risoluzione.');
  });
- const vote=$('voteAct');if(vote)vote.onclick=()=>run(async()=>{
-   const target=$('targetChoice').value;if(!target)throw Error('Scegli un giocatore.');
-   await ref(votePath()).set({target,at:Date.now()});notice('Voto registrato. Non è visibile agli altri giocatori.');
- });
- const med=$('mediumAct');if(med)med.onclick=()=>run(async()=>{
-   const victim=meta.lastVictim;if(!victim){await privateResult('Non ci sono ancora vittime da interrogare.');notice('Controlla la tua carta per leggere il responso.');return}
-   const s=await ref('roles/'+victim).once('value');await privateResult('L’ultima vittima era: '+(ROLES[s.val()]?.[0]||'ruolo sconosciuto')+'.');notice('Responso inviato alla tua area privata.');
- });
- const hunter=$('hunterAct');if(hunter)hunter.onclick=()=>run(async()=>{
-   const target=$('targetChoice').value;if(!target)throw Error('Scegli un bersaglio.');
-   await ref('players/'+target+'/alive').set(false);await ref('meta/announcement').set({id:Date.now(),text:'Il cacciatore ha portato con sé '+players[target].name+'.'});
-   await ref('players/'+uid+'/hunterUsed').set(true);notice('Il tuo ultimo colpo è stato usato.');
- });
+ const vote=$('voteAct');if(vote)vote.onclick=()=>run(async()=>{const target=$('targetChoice').value;if(!target)throw Error('Scegli un giocatore.');await ref(votePath()).set({target,at:Date.now()});notice('Voto registrato. Non è visibile agli altri giocatori.');});
+ const med=$('mediumAct');if(med)med.onclick=()=>run(async()=>{await ref(actionPath()).set({type:'medium'});notice('Richiesta registrata. Riceverai il responso privato dopo la risoluzione della notte.');});
+ const hunter=$('hunterAct');if(hunter)hunter.onclick=()=>run(async()=>{const target=$('targetChoice').value;if(!target)throw Error('Scegli un bersaglio.');await ref(actionPath()).set({type:'cacciatore',target});notice('Colpo registrato. L’Host lo applicherà con “Concludi le votazioni”.');});
 }
-const previousRender=render;
-render=function(){previousRender();renderActions();};
+const previousRender=render;render=function(){previousRender();renderActions();};
 $('resolveNight').addEventListener('click',()=>run(async()=>{
- if(!isHost||meta.phase!=='night')throw Error('Solo l’host può risolvere la notte durante la fase notturna.');
+ if(!isHost||meta.phase!=='night')throw Error('Solo l’Host può risolvere la notte.');
  const round=Number(meta.round||0);
- const [actionsSnap,loversSnap,playersSnap,rolesSnap]=await Promise.all([
-   ref('actions/'+round).once('value'),ref('lovers').once('value'),ref('players').once('value'),ref('roles').once('value')
- ]);
- const acts=actionsSnap.val()||{},lovers=loversSnap.val()||{},latestPlayers=playersSnap.val()||{},roles=rolesSnap.val()||{};
- const livingIds=Object.keys(latestPlayers).filter(id=>latestPlayers[id]?.alive);
- const wolfVotes=Object.values(acts).filter(a=>a?.type==='lupo'&&a.target&&livingIds.includes(a.target)).map(a=>a.target);
- const tally={};wolfVotes.forEach(id=>tally[id]=(tally[id]||0)+1);
- const maxVotes=Math.max(0,...Object.values(tally));
- const topTargets=Object.keys(tally).filter(id=>tally[id]===maxVotes&&maxVotes>0);
- let victim=topTargets.length===1?topTargets[0]:null;
- const guard=Object.values(acts).find(a=>a?.type==='guardia');
- const witch=Object.values(acts).find(a=>a?.type==='strega');
+ const [as,ls,ps,rs,us]=await Promise.all([ref('actions/'+round).once('value'),ref('lovers').once('value'),ref('players').once('value'),ref('roles').once('value'),ref('used').once('value')]);
+ const acts=as.val()||{},lovers=ls.val()||{},now=ps.val()||{},roles=rs.val()||{},used=us.val()||{};
+ const living=Object.keys(now).filter(id=>now[id]?.alive),updates={},dead=[];
+ // L'Host applica soltanto azioni coerenti con il ruolo realmente assegnato.
+ const valid=Object.entries(acts).filter(([id,a])=>now[id]?.alive&&a&&roles[id]===a.type);
+ const wolves=valid.filter(([id,a])=>a.type==='lupo'&&living.includes(a.target)).map(([,a])=>a.target);
+ const tally={};wolves.forEach(id=>tally[id]=(tally[id]||0)+1);
+ const high=Math.max(0,...Object.values(tally));
+ const leaders=Object.keys(tally).filter(id=>tally[id]===high&&high>0);
+ let victim=leaders.length===1?leaders[0]:null;
+ const guard=valid.map(([,a])=>a).find(a=>a.type==='guardia');
+ const witchEntry=valid.find(([id,a])=>a.type==='strega'&&((a.choice==='save'&&!used[id]?.witch_save)||(a.choice==='kill'&&!used[id]?.witch_kill)));
+ const witch=witchEntry?.[1];
  if(victim&&guard?.target===victim)victim=null;
  if(victim&&witch?.choice==='save')victim=null;
- const dead=[];
- if(victim&&latestPlayers[victim]?.alive)dead.push(victim);
- if(witch?.choice==='kill'&&witch.target&&latestPlayers[witch.target]?.alive&&!dead.includes(witch.target))dead.push(witch.target);
- // Cupido's pair is stored when the action is submitted; death of one partner eliminates the other.
- const loverIds=Object.keys(lovers).filter(id=>lovers[id]);
- for(const id of [...dead]){
-   const partner=loverIds.find(other=>other!==id);
-   if(partner&&latestPlayers[partner]?.alive&&!dead.includes(partner))dead.push(partner);
- }
- const updates={};
+ if(victim&&now[victim]?.alive)dead.push(victim);
+ if(witch?.choice==='kill'&&witch.target&&now[witch.target]?.alive&&!dead.includes(witch.target))dead.push(witch.target);
+ // Cupido collega due ID precisi; la morte si propaga soltanto al partner effettivo.
+ const cupid=round===0?valid.map(([,a])=>a).find(a=>a.type==='cupido'):null;
+ let loveMap=lovers;
+ if(cupid?.a&&cupid?.b&&cupid.a!==cupid.b&&now[cupid.a]?.alive&&now[cupid.b]?.alive){loveMap={[cupid.a]:cupid.b,[cupid.b]:cupid.a};updates.lovers=loveMap;}
+ for(let i=0;i<dead.length;i++){const partner=loveMap[dead[i]];if(partner&&now[partner]?.alive&&!dead.includes(partner))dead.push(partner);}
  dead.forEach(id=>updates['players/'+id+'/alive']=false);
- if(victim)updates['meta/lastVictim']=victim;
- const names=dead.map(id=>latestPlayers[id]?.name).filter(Boolean);
+ updates['meta/lastVictim']=victim||null;
+ for(const [id,a] of valid){
+  if(a.type==='veggente'&&a.target&&roles[a.target])updates['results/'+id]={round,text:'Il ruolo di '+(now[a.target]?.name||'questo giocatore')+' è: '+(ROLES[roles[a.target]]?.[0]||'sconosciuto')+'.',at:Date.now()};
+  if(a.type==='medium'){const previous=meta.lastVictim;if(previous&&roles[previous])updates['results/'+id]={round,text:'L’ultima vittima era: '+(ROLES[roles[previous]]?.[0]||'ruolo sconosciuto')+'.',at:Date.now()};else updates['results/'+id]={round,text:'Non ci sono ancora vittime della notte precedente.',at:Date.now()};}
+  if(a.type==='mitomane'&&a.target&&roles[a.target]){updates['roles/'+id]=roles[a.target];updates['results/'+id]={round,text:'Hai imitato: '+(ROLES[roles[a.target]]?.[0]||'ruolo sconosciuto')+'. Da ora giochi con questo ruolo.',at:Date.now()};}
+  if(a.type==='strega'&&witchEntry&&witchEntry[0]===id)updates['used/'+id+'/witch_'+a.choice]=true;
+ }
+ const names=dead.map(id=>now[id]?.name).filter(Boolean);
  updates['meta/announcement']={id:Date.now(),text:names.length?'Durante la notte sono stati eliminati: '+names.join(', ')+'.':'Il villaggio si è svegliato: nessuno è stato eliminato.'};
- const remaining=livingIds.filter(id=>!dead.includes(id));
- const wolves=remaining.filter(id=>['lupo','indemoniato'].includes(roles[id]||'')).length;
- const good=remaining.length-wolves;
- updates['meta/phase']= 'day';
- if(wolves===0||wolves>=good)updates['meta/status']='ended';
+ const remaining=living.filter(id=>!dead.includes(id));
+ const effectiveRoles={...roles};for(const [id,a] of valid)if(a.type==='mitomane'&&a.target&&roles[a.target])effectiveRoles[id]=roles[a.target];
+ const wolfCount=remaining.filter(id=>effectiveRoles[id]==='lupo').length,good=remaining.length-wolfCount;
+ updates['meta/phase']='day';
+ if(wolfCount===0||wolfCount>=good)updates['meta/status']='ended';
  await ref().update(updates);
- notice(wolves===0?'Notte risolta. Hanno vinto i buoni!':wolves>=good?'Notte risolta. Hanno vinto i lupi!':'Notte risolta. È giorno: ora tutti possono votare.');
+ notice(wolfCount===0?'Notte risolta. Hanno vinto i buoni!':wolfCount>=good?'Notte risolta. Hanno vinto i lupi!':'Notte risolta. È giorno: ora si può votare.');
 }));
 $('resolveDay').addEventListener('click',()=>run(async()=>{
- if(!isHost||meta.phase!=='day')throw Error('Solo l’host può concludere le votazioni durante il giorno.');
+ if(!isHost||meta.phase!=='day')throw Error('Solo l’Host può concludere le votazioni durante il giorno.');
  const round=Number(meta.round||0);
- const [votesSnap,playersSnap,rolesSnap]=await Promise.all([ref('votes/'+round).once('value'),ref('players').once('value'),ref('roles').once('value')]);
- const votes=votesSnap.val()||{},now=playersSnap.val()||{},roles=rolesSnap.val()||{},tally={};
- Object.values(votes).forEach(v=>{if(v?.target&&now[v.target]?.alive)tally[v.target]=(tally[v.target]||0)+1});
- const max=Math.max(0,...Object.values(tally)),winners=Object.keys(tally).filter(id=>tally[id]===max&&max>0);
- const updates={};let eliminated=[];
- if(winners.length===1){const id=winners[0];updates['players/'+id+'/alive']=false;eliminated.push(id);}
- const remaining=Object.keys(now).filter(id=>now[id]?.alive&&!eliminated.includes(id));
- const wolves=remaining.filter(id=>['lupo','indemoniato'].includes(roles[id]||'')).length;
- const good=remaining.length-wolves;
- updates['meta/announcement']={id:Date.now(),text:eliminated.length?now[eliminated[0]].name+' è stato eliminato dal voto del villaggio.': 'Votazione terminata in parità o senza voti: nessuno viene eliminato.'};
- if(wolves===0||wolves>=good)updates['meta/status']='ended';
+ const [vs,ps,rs,as,ls]=await Promise.all([ref('votes/'+round).once('value'),ref('players').once('value'),ref('roles').once('value'),ref('actions/'+round).once('value'),ref('lovers').once('value')]);
+ const votes=vs.val()||{},now=ps.val()||{},roles=rs.val()||{},acts=as.val()||{},lovers=ls.val()||{},updates={};
+ const eliminated=[];
+ if(!meta.dayResolved){
+  const tally={};
+  Object.entries(votes).forEach(([voter,v])=>{if(now[voter]?.alive&&v?.target&&now[v.target]?.alive)tally[v.target]=(tally[v.target]||0)+1;});
+  const max=Math.max(0,...Object.values(tally)),leaders=Object.keys(tally).filter(id=>tally[id]===max&&max>0);
+  if(leaders.length===1)eliminated.push(leaders[0]);
+  updates['meta/dayResolved']=true;
+ }
+ // Si considera il colpo soltanto se proviene davvero dal Cacciatore eliminato.
+ for(const [id,a] of Object.entries(acts))if(roles[id]==='cacciatore'&&a?.type==='cacciatore'&&!now[id]?.alive&&!now[id]?.hunterUsed&&a.target&&now[a.target]?.alive)eliminated.push(a.target);
+ // Propagazione corretta della morte tra i due innamorati.
+ for(let i=0;i<eliminated.length;i++){const partner=lovers[eliminated[i]];if(partner&&now[partner]?.alive&&!eliminated.includes(partner))eliminated.push(partner);}
+ for(const id of eliminated)updates['players/'+id+'/alive']=false;
+ for(const [id,a] of Object.entries(acts))if(roles[id]==='cacciatore'&&a?.type==='cacciatore'&&!now[id]?.alive&&!now[id]?.hunterUsed&&a.target&&now[a.target]?.alive)updates['players/'+id+'/hunterUsed']=true;
+ const living=Object.keys(now).filter(id=>now[id]?.alive&&!eliminated.includes(id));
+ const wolfCount=living.filter(id=>roles[id]==='lupo').length,good=living.length-wolfCount;
+ updates['meta/announcement']={id:Date.now(),text:eliminated.length?'Il villaggio ha eliminato: '+eliminated.map(id=>now[id]?.name||'un giocatore').join(', ')+'.':'Votazione terminata senza eliminazioni.'};
+ if(wolfCount===0||wolfCount>=good)updates['meta/status']='ended';
  await ref().update(updates);
- notice(wolves===0?'Votazione conclusa. Hanno vinto i buoni!':wolves>=good?'Votazione conclusa. Hanno vinto i lupi!':'Votazione conclusa. L’host può avviare la notte successiva.');
+ notice(wolfCount===0?'Votazione conclusa. Hanno vinto i buoni!':wolfCount>=good?'Votazione conclusa. Hanno vinto i lupi!':'Votazione conclusa. L’Host può avviare la notte successiva.');
 }));
-
 try{firebase.initializeApp(FIREBASE_CONFIG);firebase.auth().onAuthStateChanged(async user=>{try{if(!user){authReady=false;try{await firebase.auth().signInAnonymously()}catch(e){$('connection').textContent='Firebase non collegato';notice('Attiva Autenticazione anonima in Firebase: '+e.message,true)}return}uid=user.uid;authReady=true;$('connection').textContent='● Online • Firebase collegato';const old=localStorage.getItem('lupusRoom');if(old&&!room){const s=await firebase.database().ref('rooms/'+old+'/players/'+uid).once('value').catch(()=>null);if(s?.exists()){room=old;$('name').value=localStorage.getItem('lupusName')||'';connectRoom()}}}catch(e){console.error(e);notice('Errore durante il collegamento: '+e.message,true)}},e=>{ $('connection').textContent='Firebase non collegato';notice('Errore Firebase: '+e.message,true)})}catch(e){$('connection').textContent='Firebase non collegato';notice('Errore Firebase: '+e.message,true)}
 </script></body></html>
